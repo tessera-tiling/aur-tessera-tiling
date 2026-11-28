@@ -24,7 +24,7 @@ pkgbase = tessera-tiling
 	optdepends = systemd: optional user service (tessera.service)
 	options = !lto
 	options = !debug
-	source = tessera-0.1.0.tar.gz::https://github.com/fabioluciano/tessera/archive/refs/tags/v0.1.0.tar.gz
+	source = tessera-0.1.0.tar.gz::https://github.com/tessera-tiling/tessera-tilling/archive/refs/tags/v0.1.0.tar.gz
 	sha256sums = SKIP
 
 pkgname = tessera-tiling
