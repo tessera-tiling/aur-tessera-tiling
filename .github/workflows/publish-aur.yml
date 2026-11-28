@@ -17,7 +17,6 @@ concurrency:
 
 jobs:
   publish:
-    if: vars.AUR_PUBLISH_AUTHORIZED == 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out AUR mirror repository

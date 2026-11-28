@@ -15,12 +15,12 @@ makepkg -si
 ## Automatic sync & AUR publishing
 
 1. **[`.github/workflows/sync-aur.yml`](.github/workflows/sync-aur.yml)** is triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`. It runs `python3 scripts/sync-aur.py`, regenerates `.SRCINFO` inside an Arch Linux container, and opens a PR (`release/v<version>`).
-2. **[`.github/workflows/publish-aur.yml`](.github/workflows/publish-aur.yml)** publishes **only `PKGBUILD` and `.SRCINFO`** to `ssh://aur@aur.archlinux.org/tessera-tiling.git` (`master`) when `PKGBUILD` or `.SRCINFO` lands on `main`. It is gated by `vars.AUR_PUBLISH_AUTHORIZED == 'true'` and refuses to push if `sha256sums=('SKIP')` is present.
+2. **[`.github/workflows/publish-aur.yml`](.github/workflows/publish-aur.yml)** publishes **only `PKGBUILD` and `.SRCINFO`** to `ssh://aur@aur.archlinux.org/tessera-tiling.git` (`master`) when `PKGBUILD` or `.SRCINFO` lands on `main`. It refuses to push if `sha256sums=('SKIP')` is present.
 
-### Required repository settings for AUR publishing
+### Required settings for AUR publishing (organization or repository)
 
 - **Secret:** `AUR_SSH_PRIVATE_KEY` (SSH private key registered in your AUR account).
-- **Variables:** `AUR_PUBLISH_AUTHORIZED=true`, and optionally `AUR_USERNAME` / `AUR_EMAIL`.
+- **Variables (optional):** `AUR_USERNAME`, `AUR_EMAIL`.
 
 ## Local test
 
