@@ -1,0 +1,71 @@
+name: Publish to AUR
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - PKGBUILD
+      - .SRCINFO
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-aur
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.AUR_PUBLISH_AUTHORIZED == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out AUR mirror repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Guard against template SKIP checksum
+        run: |
+          if grep -q "sha256sums=('SKIP')" PKGBUILD; then
+            echo "::error::Refusing to publish PKGBUILD with SKIP checksum to AUR"
+            exit 1
+          fi
+          bash -n PKGBUILD
+
+      - name: Configure AUR SSH
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > ~/.ssh/aur_ed25519
+          chmod 600 ~/.ssh/aur_ed25519
+          ssh-keyscan -H aur.archlinux.org >> ~/.ssh/known_hosts
+          cat <<'EOF' > ~/.ssh/config
+          Host aur.archlinux.org
+            IdentityFile ~/.ssh/aur_ed25519
+            IdentitiesOnly yes
+          EOF
+          chmod 600 ~/.ssh/config
+
+      - name: Push PKGBUILD and .SRCINFO to AUR master
+        env:
+          AUR_USERNAME: ${{ vars.AUR_USERNAME }}
+          AUR_EMAIL: ${{ vars.AUR_EMAIL }}
+        run: |
+          TMP_AUR="$(mktemp -d)"
+          git clone ssh://aur@aur.archlinux.org/tessera-tiling.git "$TMP_AUR"
+          cp PKGBUILD .SRCINFO "$TMP_AUR/"
+          cd "$TMP_AUR"
+          git config user.name "${AUR_USERNAME:-tessera-tiling-bot}"
+          git config user.email "${AUR_EMAIL:-bot@tesseratilling.app}"
+          if git diff --quiet -- PKGBUILD .SRCINFO && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+            echo "AUR repository already up to date"
+            exit 0
+          fi
+          VERSION="$(sed -nE 's/^pkgver=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
+          PKGREL="$(sed -nE 's/^pkgrel=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
+          git add PKGBUILD .SRCINFO
+          git commit -m "Update tessera-tiling to ${VERSION}-${PKGREL}"
+          git push origin HEAD:master

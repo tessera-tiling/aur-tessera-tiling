@@ -1,0 +1,62 @@
+pkgbase = tessera-tiling
+	pkgdesc = Tiling application that arranges windows through the system window manager
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://tesseratilling.app
+	arch = x86_64
+	arch = aarch64
+	license = MIT
+	makedepends = rust>=1.100
+	makedepends = cargo
+	makedepends = pkgconf
+	makedepends = dbus
+	makedepends = qt6-base
+	makedepends = qt6-declarative
+	makedepends = qt6-svg
+	makedepends = ki18n
+	makedepends = cmake
+	makedepends = gtk4>=4.18
+	makedepends = kirigami
+	makedepends = kirigami-addons
+	depends = gcc-libs
+	depends = glibc
+	depends = libdbus
+	optdepends = systemd: optional user service (tessera.service)
+	options = !lto
+	options = !debug
+	source = tessera-0.1.0.tar.gz::https://github.com/fabioluciano/tessera/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = tessera-tiling
+	depends = gcc-libs
+	depends = glibc
+	depends = libdbus
+	optdepends = systemd: optional user service (tessera.service)
+	optdepends = xfwm4: window manager of the Xfce on X11 profile
+	optdepends = tessera-tiling-ui-gtk: GTK 4 UI provider
+	optdepends = tessera-tiling-ui-qt: Qt 6 / Kirigami UI provider
+	conflicts = tessera
+	replaces = tessera
+
+pkgname = tessera-tiling-ui-gtk
+	pkgdesc = GTK 4 UI provider plugin for Tessera
+	depends = tessera-tiling=0.1.0
+	depends = gtk4>=4.18
+	optdepends = libadwaita>=1.5: Adwaita look on GNOME
+	provides = tessera-ui=0.1.0
+	conflicts = tessera-ui-gtk
+	replaces = tessera-ui-gtk
+
+pkgname = tessera-tiling-ui-qt
+	pkgdesc = Qt 6 / Kirigami UI provider plugin for Tessera
+	depends = tessera-tiling=0.1.0
+	depends = qt6-base
+	depends = qt6-declarative
+	depends = ki18n
+	depends = kirigami
+	depends = kirigami-addons
+	depends = kdeclarative
+	optdepends = layer-shell-qt: layer-shell HUD overlay on Wayland
+	provides = tessera-ui=0.1.0
+	conflicts = tessera-ui-qt
+	replaces = tessera-ui-qt
