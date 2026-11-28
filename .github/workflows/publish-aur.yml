@@ -59,7 +59,7 @@ jobs:
           cp PKGBUILD .SRCINFO "$TMP_AUR/"
           cd "$TMP_AUR"
           git config user.name "${AUR_USERNAME:-tessera-tiling-bot}"
-          git config user.email "${AUR_EMAIL:-bot@tesseratilling.app}"
+          git config user.email "${AUR_EMAIL:-bot@tesseratiling.app}"
           if git diff --quiet -- PKGBUILD .SRCINFO && [ -z "$(git ls-files --others --exclude-standard)" ]; then
             echo "AUR repository already up to date"
             exit 0

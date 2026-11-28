@@ -2,7 +2,7 @@ pkgbase = tessera-tiling
 	pkgdesc = Tiling application that arranges windows through the system window manager
 	pkgver = 0.1.0
 	pkgrel = 1
-	url = https://tesseratilling.app
+	url = https://tesseratiling.app
 	arch = x86_64
 	arch = aarch64
 	license = MIT
@@ -24,7 +24,7 @@ pkgbase = tessera-tiling
 	optdepends = systemd: optional user service (tessera.service)
 	options = !lto
 	options = !debug
-	source = tessera-0.1.0.tar.gz::https://github.com/tessera-tiling/tessera-tilling/archive/refs/tags/v0.1.0.tar.gz
+	source = tessera-0.1.0.tar.gz::https://github.com/tessera-tiling/tessera-tiling/archive/refs/tags/v0.1.0.tar.gz
 	sha256sums = SKIP
 
 pkgname = tessera-tiling

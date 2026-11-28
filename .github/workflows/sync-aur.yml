@@ -73,5 +73,5 @@ jobs:
               --base main \
               --head "$BRANCH" \
               --title "chore(aur): update tessera-tiling to ${VERSION}" \
-              --body "Automatically synced \`PKGBUILD\` and regenerated \`.SRCINFO\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tilling\`."
+              --body "Automatically synced \`PKGBUILD\` and regenerated \`.SRCINFO\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
           fi

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syncs PKGBUILD with the latest published release of tessera-tiling/tessera-tilling."""
+"""Syncs PKGBUILD with the latest published release of tessera-tiling/tessera-tiling."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PKGBUILD_PATH = ROOT / "PKGBUILD"
-DEFAULT_REPO = "tessera-tiling/tessera-tilling"
+DEFAULT_REPO = "tessera-tiling/tessera-tiling"
 PKGVER_RE = re.compile(r"^pkgver=([^\s#]+)", re.MULTILINE)
 PKGREL_RE = re.compile(r"^pkgrel=([^\s#]+)", re.MULTILINE)
 SHA256_RE = re.compile(r"^sha256sums=\('[^']+'\)", re.MULTILINE)

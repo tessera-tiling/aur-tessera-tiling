@@ -2,7 +2,7 @@
 
 GitHub mirror and automation repository for the Arch User Repository (AUR) package [`tessera-tiling`](https://aur.archlinux.org/packages/tessera-tiling) (split packages: `tessera-tiling`, `tessera-tiling-ui-gtk`, `tessera-tiling-ui-qt`).
 
-> **Note:** `PKGBUILD` and `.SRCINFO` currently use `sha256sums=('SKIP')` until the first public release tag of `tessera-tiling/tessera-tilling` is published.
+> **Note:** `PKGBUILD` and `.SRCINFO` currently use `sha256sums=('SKIP')` until the first public release tag of `tessera-tiling/tessera-tiling` is published.
 
 ## Manual build
 
@@ -14,7 +14,7 @@ makepkg -si
 
 ## Automatic sync & AUR publishing
 
-1. **[`.github/workflows/sync-aur.yml`](.github/workflows/sync-aur.yml)** is triggered by `tessera-tiling/tessera-tilling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`. It runs `python3 scripts/sync-aur.py`, regenerates `.SRCINFO` inside an Arch Linux container, and opens a PR (`release/v<version>`).
+1. **[`.github/workflows/sync-aur.yml`](.github/workflows/sync-aur.yml)** is triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`. It runs `python3 scripts/sync-aur.py`, regenerates `.SRCINFO` inside an Arch Linux container, and opens a PR (`release/v<version>`).
 2. **[`.github/workflows/publish-aur.yml`](.github/workflows/publish-aur.yml)** publishes **only `PKGBUILD` and `.SRCINFO`** to `ssh://aur@aur.archlinux.org/tessera-tiling.git` (`master`) when `PKGBUILD` or `.SRCINFO` lands on `main`. It is gated by `vars.AUR_PUBLISH_AUTHORIZED == 'true'` and refuses to push if `sha256sums=('SKIP')` is present.
 
 ### Required repository settings for AUR publishing

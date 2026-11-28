@@ -9,23 +9,23 @@ pkgver=0.1.0
 pkgrel=1
 pkgdesc='Tiling application that arranges windows through the system window manager'
 arch=('x86_64' 'aarch64')
-url='https://tesseratilling.app'
+url='https://tesseratiling.app'
 license=('MIT')
 depends=('gcc-libs' 'glibc' 'libdbus')
 makedepends=('rust>=1.100' 'cargo' 'pkgconf' 'dbus' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ki18n' 'cmake')
 makedepends+=('gtk4>=4.18' 'kirigami' 'kirigami-addons')
 optdepends=('systemd: optional user service (tessera.service)')
 options=('!lto' '!debug')
-source=("tessera-$pkgver.tar.gz::https://github.com/tessera-tiling/tessera-tilling/archive/refs/tags/v$pkgver.tar.gz")
+source=("tessera-$pkgver.tar.gz::https://github.com/tessera-tiling/tessera-tiling/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 prepare() {
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     export CARGO_TARGET_DIR=target
     cargo build --release --frozen -p tessera-worker
     cargo build --release --frozen -p tessera-app --no-default-features \
@@ -34,24 +34,24 @@ build() {
 }
 
 check() {
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     export CARGO_TARGET_DIR=target
     cargo test --frozen --workspace --lib --bins
 }
 
 _package_base() {
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     install -Dm755 target/release/tessera "$pkgdir/usr/bin/tessera"
     install -Dm755 target/release/tessera-layout-worker "$pkgdir/usr/bin/tessera-layout-worker"
 
-    install -Dm644 crates/tessera-app/data/app.tesseratilling.Tessera.desktop \
-        "$pkgdir/usr/share/applications/app.tesseratilling.Tessera.desktop"
-    install -Dm644 crates/tessera-app/data/app.tesseratilling.Tessera.metainfo.xml \
-        "$pkgdir/usr/share/metainfo/app.tesseratilling.Tessera.metainfo.xml"
-    install -Dm644 crates/tessera-ui/assets/icons/app.tesseratilling.Tessera.svg \
-        "$pkgdir/usr/share/icons/hicolor/scalable/apps/app.tesseratilling.Tessera.svg"
+    install -Dm644 crates/tessera-app/data/app.tesseratiling.Tessera.desktop \
+        "$pkgdir/usr/share/applications/app.tesseratiling.Tessera.desktop"
+    install -Dm644 crates/tessera-app/data/app.tesseratiling.Tessera.metainfo.xml \
+        "$pkgdir/usr/share/metainfo/app.tesseratiling.Tessera.metainfo.xml"
+    install -Dm644 crates/tessera-ui/assets/icons/app.tesseratiling.Tessera.svg \
+        "$pkgdir/usr/share/icons/hicolor/scalable/apps/app.tesseratiling.Tessera.svg"
     install -Dm644 crates/tessera-ui/assets/icons/tessera-window.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/tessera-window.svg"
-    for icon in app.tesseratilling.Tessera-areas-symbolic app.tesseratilling.Tessera-agents-symbolic app.tesseratilling.Tessera-application-symbolic app.tesseratilling.Tessera-layouts-symbolic app.tesseratilling.Tessera-rules-symbolic app.tesseratilling.Tessera-spacing-symbolic app.tesseratilling.Tessera-shortcuts-symbolic app.tesseratilling.Tessera-mouse-symbolic app.tesseratilling.Tessera-about-symbolic; do
+    for icon in app.tesseratiling.Tessera-areas-symbolic app.tesseratiling.Tessera-agents-symbolic app.tesseratiling.Tessera-application-symbolic app.tesseratiling.Tessera-layouts-symbolic app.tesseratiling.Tessera-rules-symbolic app.tesseratiling.Tessera-spacing-symbolic app.tesseratiling.Tessera-shortcuts-symbolic app.tesseratiling.Tessera-mouse-symbolic app.tesseratiling.Tessera-about-symbolic; do
         install -Dm644 "crates/tessera-ui/assets/icons/$icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$icon.svg"
     done
     for icon in tessera-tray tessera-tray-disabled; do
@@ -89,7 +89,7 @@ package_tessera-tiling-ui-gtk() {
     provides=("tessera-ui=$pkgver")
     replaces=("tessera-ui-gtk")
     conflicts=("tessera-ui-gtk")
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     install -Dm755 target/release/libtessera_ui_plugin_gtk.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_gtk.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
@@ -103,7 +103,7 @@ package_tessera-tiling-ui-qt() {
     provides=("tessera-ui=$pkgver")
     replaces=("tessera-ui-qt")
     conflicts=("tessera-ui-qt")
-    cd "tessera-tilling-$pkgver" || return
+    cd "tessera-tiling-$pkgver" || return
     install -Dm755 target/release/libtessera_ui_plugin_qt.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_qt.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
