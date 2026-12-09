@@ -51,8 +51,9 @@ _package_base() {
     install -Dm644 crates/tessera-ui/assets/icons/app.tesseratiling.Tessera.svg \
         "$pkgdir/usr/share/icons/hicolor/scalable/apps/app.tesseratiling.Tessera.svg"
     install -Dm644 crates/tessera-ui/assets/icons/tessera-window.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/tessera-window.svg"
-    for icon in app.tesseratiling.Tessera-areas-symbolic app.tesseratiling.Tessera-agents-symbolic app.tesseratiling.Tessera-application-symbolic app.tesseratiling.Tessera-layouts-symbolic app.tesseratiling.Tessera-rules-symbolic app.tesseratiling.Tessera-spacing-symbolic app.tesseratiling.Tessera-shortcuts-symbolic app.tesseratiling.Tessera-mouse-symbolic app.tesseratiling.Tessera-about-symbolic; do
-        install -Dm644 "crates/tessera-ui/assets/icons/$icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$icon.svg"
+    for icon in crates/tessera-ui/assets/icons/app.tesseratiling.Tessera-*-symbolic.svg \
+        crates/tessera-ui/assets/icons/tessera-app-*-symbolic.svg; do
+        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/scalable/apps/${icon##*/}"
     done
     for icon in tessera-tray tessera-tray-disabled; do
         install -Dm644 "crates/tessera-ui/assets/icons/$icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/status/$icon.svg"
