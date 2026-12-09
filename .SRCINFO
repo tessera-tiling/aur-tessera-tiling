@@ -5,7 +5,7 @@ pkgbase = tessera-tiling
 	url = https://tesseratiling.app
 	arch = x86_64
 	arch = aarch64
-	license = MIT
+	license = LicenseRef-Tessera-EULA
 	makedepends = rust>=1.100
 	makedepends = cargo
 	makedepends = pkgconf

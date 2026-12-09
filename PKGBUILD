@@ -10,7 +10,7 @@ pkgrel=1
 pkgdesc='Tiling application that arranges windows through the system window manager'
 arch=('x86_64' 'aarch64')
 url='https://tesseratiling.app'
-license=('MIT')
+license=('LicenseRef-Tessera-EULA')
 depends=('gcc-libs' 'glibc' 'libdbus')
 makedepends=('rust>=1.100' 'cargo' 'pkgconf' 'dbus' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ki18n' 'cmake')
 makedepends+=('gtk4>=4.18' 'kirigami' 'kirigami-addons')
@@ -70,6 +70,7 @@ _package_base() {
         "$pkgdir/usr/share/fish/vendor_completions.d/tessera.fish"
 
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
 }
 
 package_tessera-tiling() {
@@ -94,6 +95,7 @@ package_tessera-tiling-ui-gtk() {
     install -Dm755 target/release/libtessera_ui_plugin_gtk.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_gtk.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
 }
 
 package_tessera-tiling-ui-qt() {
@@ -108,4 +110,5 @@ package_tessera-tiling-ui-qt() {
     install -Dm755 target/release/libtessera_ui_plugin_qt.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_qt.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
 }
