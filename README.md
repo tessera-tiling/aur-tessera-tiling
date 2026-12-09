@@ -1,5 +1,7 @@
 # Tessera AUR mirror (`tessera-tiling`)
 
+> **Repositories.** Release assets are read from the public releases-only repository `tessera-tiling/tessera-tiling`. The source repository is private (`tessera-tiling-src`); nothing here needs access to it.
+
 GitHub mirror and automation repository for the Arch User Repository (AUR) package [`tessera-tiling`](https://aur.archlinux.org/packages/tessera-tiling) (split packages: `tessera-tiling`, `tessera-tiling-ui-gtk`, `tessera-tiling-ui-qt`).
 
 > **Note:** `PKGBUILD` and `.SRCINFO` currently use `sha256sums=('SKIP')` until the first public release tag of `tessera-tiling/tessera-tiling` is published.
