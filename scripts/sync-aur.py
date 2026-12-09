@@ -23,7 +23,8 @@ HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
 def source_tarball_url(repo: str, tag_name: str) -> str:
-    return f"https://github.com/{repo}/archive/refs/tags/{tag_name}.tar.gz"
+    # The source repository is private: the release carries its own source tarball.
+    return f"https://github.com/{repo}/releases/download/{tag_name}/tessera-{tag_name.lstrip('v')}-source.tar.gz"
 
 
 def request_json(url: str) -> dict | None:

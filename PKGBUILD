@@ -16,16 +16,16 @@ makedepends=('rust>=1.100' 'cargo' 'pkgconf' 'dbus' 'qt6-base' 'qt6-declarative'
 makedepends+=('gtk4>=4.18' 'kirigami' 'kirigami-addons')
 optdepends=('systemd: optional user service (tessera.service)')
 options=('!lto' '!debug')
-source=("tessera-$pkgver.tar.gz::https://github.com/tessera-tiling/tessera-tiling/archive/refs/tags/v$pkgver.tar.gz")
+source=("tessera-$pkgver.tar.gz::https://github.com/tessera-tiling/tessera-tiling/releases/download/v$pkgver/tessera-$pkgver-source.tar.gz")
 sha256sums=('SKIP')
 
 prepare() {
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     export CARGO_TARGET_DIR=target
     cargo build --release --frozen -p tessera-worker
     cargo build --release --frozen -p tessera-app --no-default-features \
@@ -34,13 +34,13 @@ build() {
 }
 
 check() {
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     export CARGO_TARGET_DIR=target
     cargo test --frozen --workspace --lib --bins
 }
 
 _package_base() {
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     install -Dm755 target/release/tessera "$pkgdir/usr/bin/tessera"
     install -Dm755 target/release/tessera-layout-worker "$pkgdir/usr/bin/tessera-layout-worker"
 
@@ -90,7 +90,7 @@ package_tessera-tiling-ui-gtk() {
     provides=("tessera-ui=$pkgver")
     replaces=("tessera-ui-gtk")
     conflicts=("tessera-ui-gtk")
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     install -Dm755 target/release/libtessera_ui_plugin_gtk.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_gtk.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
@@ -104,7 +104,7 @@ package_tessera-tiling-ui-qt() {
     provides=("tessera-ui=$pkgver")
     replaces=("tessera-ui-qt")
     conflicts=("tessera-ui-qt")
-    cd "tessera-tiling-$pkgver" || return
+    cd "tessera-$pkgver" || return
     install -Dm755 target/release/libtessera_ui_plugin_qt.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_qt.so"
     install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
