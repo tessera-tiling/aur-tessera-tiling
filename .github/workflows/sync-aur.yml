@@ -30,7 +30,7 @@ jobs:
       - name: Check for PKGBUILD changes
         id: diff
         run: |
-          if git diff --quiet -- PKGBUILD; then
+          if git diff --quiet -- PKGBUILD tessera.service; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -62,8 +62,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add PKGBUILD .SRCINFO
-          git commit -m "chore(aur): update tessera-tiling to ${VERSION}"
+          git add PKGBUILD .SRCINFO tessera.service
+          git commit -m "chore(aur): update tessera-tiling-bin to ${VERSION}"
           git push --force-with-lease origin "$BRANCH"
 
           if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
@@ -72,6 +72,6 @@ jobs:
             gh pr create \
               --base main \
               --head "$BRANCH" \
-              --title "chore(aur): update tessera-tiling to ${VERSION}" \
-              --body "Automatically synced \`PKGBUILD\` and regenerated \`.SRCINFO\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
+              --title "chore(aur): update tessera-tiling-bin to ${VERSION}" \
+              --body "Automatically synced \`PKGBUILD\` (checksums of the x86_64 and aarch64 tarballs) and regenerated \`.SRCINFO\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
           fi

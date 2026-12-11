@@ -1,114 +1,95 @@
-# Maintainer: Fábio Luciano <fabio@naoimporta.com>
-# Source-tarball recipe for Arch Linux and the AUR (`tessera-tiling`).
-# Built from the release source tarball by makepkg; the installed binary is `tessera`.
-# `scripts/sync-aur.py` updates `pkgver`, `pkgrel`, and `sha256sums` on new releases.
-# shellcheck disable=SC2034,SC2154
-pkgbase=tessera-tiling
-pkgname=(tessera-tiling tessera-tiling-ui-gtk tessera-tiling-ui-qt)
+# Binary recipe for Arch Linux and the AUR (`tessera-tiling-bin`; the AUR already has a
+# `tessera-bin` from another project). The payload is the portable Linux tarball of the
+# release, which the public releases repository serves for x86_64 and aarch64: nothing is
+# compiled here, because the source repository is private. The installed program is `tessera`.
+# The release workflow copies this file next to the release's `tessera.service`, replaces the
+# `SKIP` checksums with the real ones and generates `.SRCINFO` (`makepkg --printsrcinfo`);
+# publishing to the AUR is manual. PKGBUILD.worktree is the sibling that builds from a
+# working tree for CI.
+# makepkg consumes metadata variables and supplies srcdir/pkgdir.
+# makepkg sets pkgname to the package being built inside each package function (SC2128).
+# shellcheck disable=SC2034,SC2128,SC2154
+pkgbase=tessera-tiling-bin
+pkgname=(tessera-tiling-bin tessera-tiling-ui-gtk-bin tessera-tiling-ui-qt-bin)
 pkgver=0.1.0
 pkgrel=1
-pkgdesc='Tiling application that arranges windows through the system window manager'
+pkgdesc='Tiling application for Xfce on X11 (Xfwm4 stays the window manager), prebuilt binaries'
 arch=('x86_64' 'aarch64')
-url='https://tesseratiling.app'
-license=('LicenseRef-Tessera-EULA')
-depends=('gcc-libs' 'glibc' 'libdbus')
-makedepends=('rust>=1.100' 'cargo' 'pkgconf' 'dbus' 'qt6-base' 'qt6-declarative' 'qt6-svg' 'ki18n' 'cmake')
-makedepends+=('gtk4>=4.18' 'kirigami' 'kirigami-addons')
-optdepends=('systemd: optional user service (tessera.service)')
-options=('!lto' '!debug')
-source=("tessera-$pkgver.tar.gz::https://github.com/tessera-tiling/tessera-tiling/releases/download/v$pkgver/tessera-$pkgver-source.tar.gz")
-sha256sums=('SKIP')
+url='https://tesseratiling.app/'
+license=('custom:LicenseRef-Tessera-EULA')
+# The binaries are already stripped and carry no debug package.
+options=('!strip' '!debug')
+_release="https://github.com/tessera-tiling/tessera-tiling/releases/download/v$pkgver"
+# `tessera.service` is the unit of the release the tarball leaves out (its ExecStart names
+# /usr/bin/tessera, which no portable layout has); it sits next to this file in the AUR.
+source=('tessera.service')
+source_x86_64=("tessera-$pkgver-linux-x86_64.tar.gz::$_release/tessera-$pkgver-linux-x86_64.tar.gz")
+source_aarch64=("tessera-$pkgver-linux-aarch64.tar.gz::$_release/tessera-$pkgver-linux-aarch64.tar.gz")
+sha256sums=('SKIP') # template marker: the release workflow writes the real checksum
+sha256sums_x86_64=('SKIP') # template marker
+sha256sums_aarch64=('SKIP') # template marker
 
-prepare() {
-    cd "tessera-$pkgver" || return
-    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+_payload() {
+    cd "$srcdir/tessera-$pkgver-linux-$CARCH" || return
 }
 
-build() {
-    cd "tessera-$pkgver" || return
-    export CARGO_TARGET_DIR=target
-    cargo build --release --frozen -p tessera-worker
-    cargo build --release --frozen -p tessera-app --no-default-features \
-        --features ui-plugins
-    cargo build --release --frozen -p tessera-ui-plugin-gtk -p tessera-ui-qt
+_license() {
+    install -Dm644 usr/share/licenses/tessera/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 usr/share/licenses/tessera/THIRD_PARTY_LICENSES.txt \
+        "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
 }
 
-check() {
-    cd "tessera-$pkgver" || return
-    export CARGO_TARGET_DIR=target
-    cargo test --frozen --workspace --lib --bins
-}
-
-_package_base() {
-    cd "tessera-$pkgver" || return
-    install -Dm755 target/release/tessera "$pkgdir/usr/bin/tessera"
-    install -Dm755 target/release/tessera-layout-worker "$pkgdir/usr/bin/tessera-layout-worker"
-
-    install -Dm644 crates/tessera-app/data/app.tesseratiling.Tessera.desktop \
-        "$pkgdir/usr/share/applications/app.tesseratiling.Tessera.desktop"
-    install -Dm644 crates/tessera-app/data/app.tesseratiling.Tessera.metainfo.xml \
-        "$pkgdir/usr/share/metainfo/app.tesseratiling.Tessera.metainfo.xml"
-    install -Dm644 crates/tessera-ui/assets/icons/app.tesseratiling.Tessera.svg \
-        "$pkgdir/usr/share/icons/hicolor/scalable/apps/app.tesseratiling.Tessera.svg"
-    install -Dm644 crates/tessera-ui/assets/icons/tessera-window.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/tessera-window.svg"
-    for icon in crates/tessera-ui/assets/icons/app.tesseratiling.Tessera-*-symbolic.svg \
-        crates/tessera-ui/assets/icons/tessera-app-*-symbolic.svg; do
-        install -Dm644 "$icon" "$pkgdir/usr/share/icons/hicolor/scalable/apps/${icon##*/}"
-    done
-    for icon in tessera-tray tessera-tray-disabled; do
-        install -Dm644 "crates/tessera-ui/assets/icons/$icon.svg" "$pkgdir/usr/share/icons/hicolor/scalable/status/$icon.svg"
-    done
-
-    install -Dm644 crates/tessera-app/data/tessera.service "$pkgdir/usr/lib/systemd/user/tessera.service"
-
-    install -Dm644 crates/tessera-app/data/tessera.1 "$pkgdir/usr/share/man/man1/tessera.1"
-    install -Dm644 crates/tessera-app/data/completions/tessera.bash \
-        "$pkgdir/usr/share/bash-completion/completions/tessera"
-    install -Dm644 crates/tessera-app/data/completions/_tessera \
-        "$pkgdir/usr/share/zsh/site-functions/_tessera"
-    install -Dm644 crates/tessera-app/data/completions/tessera.fish \
-        "$pkgdir/usr/share/fish/vendor_completions.d/tessera.fish"
-
-    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
-}
-
-package_tessera-tiling() {
+package_tessera-tiling-bin() {
+    # No UI provider and no window manager is required: each provider is its own package
+    # the app finds at run time, and xfwm4 is the window manager of the Xfce/X11 profile
+    # only, so a KDE or GNOME install does not pull it. pacman only lists them as optional.
     depends=('gcc-libs' 'glibc' 'libdbus')
-    replaces=('tessera')
-    conflicts=('tessera')
+    provides=("tessera-tiling=$pkgver")
+    replaces=('tessera' 'tessera-tiling')
+    conflicts=('tessera' 'tessera-tiling')
     optdepends=('systemd: optional user service (tessera.service)'
                 'xfwm4: window manager of the Xfce on X11 profile'
-                'tessera-tiling-ui-gtk: GTK 4 UI provider'
-                'tessera-tiling-ui-qt: Qt 6 / Kirigami UI provider')
-    _package_base
+                'tessera-tiling-ui-gtk-bin: GTK 4 UI provider'
+                'tessera-tiling-ui-qt-bin: Qt 6 / Kirigami UI provider')
+    _payload
+    install -Dm755 usr/bin/tessera "$pkgdir/usr/bin/tessera"
+    install -Dm755 usr/bin/tessera-layout-worker "$pkgdir/usr/bin/tessera-layout-worker"
+    # Everything else of the payload that is not a provider plugin, the licenses or a
+    # launcher: desktop entry, metainfo, icons, man page and shell completions.
+    cp -a usr/share "$pkgdir/usr/"
+    rm -rf "$pkgdir/usr/share/licenses/tessera"
+    # Optional user unit: shipped, never enabled or started by the package.
+    install -Dm644 "$srcdir/tessera.service" "$pkgdir/usr/lib/systemd/user/tessera.service"
+    _license
 }
 
-package_tessera-tiling-ui-gtk() {
-    pkgdesc='GTK 4 UI provider plugin for Tessera'
-    depends=("tessera-tiling=$pkgver" 'gtk4>=4.18')
+package_tessera-tiling-ui-gtk-bin() {
+    pkgdesc='GTK 4 UI provider plugin for Tessera, prebuilt'
+    depends=("tessera-tiling-bin=$pkgver" 'gtk4>=4.18')
+    # Loaded at run time when present; without it the provider falls back to plain GTK.
     optdepends=('libadwaita>=1.5: Adwaita look on GNOME')
-    provides=("tessera-ui=$pkgver")
-    replaces=("tessera-ui-gtk")
-    conflicts=("tessera-ui-gtk")
-    cd "tessera-$pkgver" || return
-    install -Dm755 target/release/libtessera_ui_plugin_gtk.so \
+    provides=("tessera-ui=$pkgver" "tessera-tiling-ui-gtk=$pkgver")
+    replaces=('tessera-ui-gtk' 'tessera-tiling-ui-gtk')
+    conflicts=('tessera-ui-gtk' 'tessera-tiling-ui-gtk')
+    _payload
+    install -Dm755 usr/lib/tessera/libtessera_ui_plugin_gtk.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_gtk.so"
-    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
+    _license
 }
 
-package_tessera-tiling-ui-qt() {
-    pkgdesc='Qt 6 / Kirigami UI provider plugin for Tessera'
-    depends=("tessera-tiling=$pkgver" 'qt6-base' 'qt6-declarative' 'ki18n' 'kirigami' 'kirigami-addons'
-             'kdeclarative')
+package_tessera-tiling-ui-qt-bin() {
+    pkgdesc='Qt 6 / Kirigami UI provider plugin for Tessera, prebuilt'
+    # kdeclarative ships org.kde.kquickcontrols, which ShortcutDelegate.qml imports; without it
+    # the whole Preferences window fails to load.
+    depends=("tessera-tiling-bin=$pkgver" 'qt6-base' 'qt6-declarative' 'ki18n' 'kirigami'
+             'kirigami-addons' 'kdeclarative')
+    # The HUD loads the layer-shell overlay only on Wayland and falls back to a plain window.
     optdepends=('layer-shell-qt: layer-shell HUD overlay on Wayland')
-    provides=("tessera-ui=$pkgver")
-    replaces=("tessera-ui-qt")
-    conflicts=("tessera-ui-qt")
-    cd "tessera-$pkgver" || return
-    install -Dm755 target/release/libtessera_ui_plugin_qt.so \
+    provides=("tessera-ui=$pkgver" "tessera-tiling-ui-qt=$pkgver")
+    replaces=('tessera-ui-qt' 'tessera-tiling-ui-qt')
+    conflicts=('tessera-ui-qt' 'tessera-tiling-ui-qt')
+    _payload
+    install -Dm755 usr/lib/tessera/libtessera_ui_plugin_qt.so \
         "$pkgdir/usr/lib/tessera/libtessera_ui_plugin_qt.so"
-    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    install -Dm644 THIRD_PARTY_LICENSES.txt "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
+    _license
 }

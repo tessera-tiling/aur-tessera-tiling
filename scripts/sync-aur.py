@@ -18,13 +18,16 @@ PKGBUILD_PATH = ROOT / "PKGBUILD"
 DEFAULT_REPO = "tessera-tiling/tessera-tiling"
 PKGVER_RE = re.compile(r"^pkgver=([^\s#]+)", re.MULTILINE)
 PKGREL_RE = re.compile(r"^pkgrel=([^\s#]+)", re.MULTILINE)
-SHA256_RE = re.compile(r"^sha256sums=\('[^']+'\)", re.MULTILINE)
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def source_tarball_url(repo: str, tag_name: str) -> str:
-    # The source repository is private: the release carries its own source tarball.
-    return f"https://github.com/{repo}/releases/download/{tag_name}/tessera-{tag_name.lstrip('v')}-source.tar.gz"
+ARCHES = ("x86_64", "aarch64")
+UNIT_PATH = ROOT / "tessera.service"
+
+
+def tarball_url(repo: str, tag_name: str, arch: str) -> str:
+    # The source repository is private: the package installs the released portable tarballs.
+    return f"https://github.com/{repo}/releases/download/{tag_name}/tessera-{tag_name.lstrip('v')}-linux-{arch}.tar.gz"
 
 
 def request_json(url: str) -> dict | None:
@@ -57,10 +60,21 @@ def sha256_of_url(url: str) -> str:
     return digest.hexdigest()
 
 
-def update_pkgbuild_text(text: str, version: str, sha256: str) -> tuple[str, bool]:
-    if not HEX64_RE.match(sha256):
-        raise ValueError(f"Invalid SHA-256 digest: {sha256!r}")
+def sha256_of_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
+
+def set_checksum(text: str, name: str, digest: str) -> str:
+    if not HEX64_RE.match(digest):
+        raise ValueError(f"Invalid SHA-256 digest: {digest!r}")
+    pattern = re.compile(rf"^{name}=\('[^']+'\)", re.MULTILINE)
+    updated, count = pattern.subn(f"{name}=('{digest}')", text, count=1)
+    if count != 1:
+        raise ValueError(f"Could not locate {name}=('...') in PKGBUILD")
+    return updated
+
+
+def update_pkgbuild_text(text: str, version: str, digests: dict[str, str]) -> tuple[str, bool]:
     ver_match = PKGVER_RE.search(text)
     if not ver_match:
         raise ValueError("Could not locate pkgver= in PKGBUILD")
@@ -75,9 +89,8 @@ def update_pkgbuild_text(text: str, version: str, sha256: str) -> tuple[str, boo
         if r_count != 1:
             raise ValueError("Could not locate pkgrel= in PKGBUILD")
 
-    updated, s_count = SHA256_RE.subn(f"sha256sums=('{sha256}')", updated, count=1)
-    if s_count != 1:
-        raise ValueError("Could not locate sha256sums=('...') in PKGBUILD")
+    for name, digest in digests.items():
+        updated = set_checksum(updated, name, digest)
 
     return updated, updated != text
 
@@ -87,6 +100,7 @@ def resolve_release_pkgbuild(
     pkgbuild_text: str,
     repo: str = DEFAULT_REPO,
     hash_url=None,
+    unit_sha256: str | None = None,
 ) -> tuple[str, bool, str | None]:
     if not release or release.get("draft") or release.get("prerelease"):
         return pkgbuild_text, False, None
@@ -96,15 +110,18 @@ def resolve_release_pkgbuild(
     if not version:
         return pkgbuild_text, False, None
 
-    tarball_url = source_tarball_url(repo, tag_name)
     hasher = hash_url or sha256_of_url
-    sha256 = hasher(tarball_url)
-    updated, changed = update_pkgbuild_text(pkgbuild_text, version, sha256)
+    digests = {"sha256sums": unit_sha256 or sha256_of_file(UNIT_PATH)}
+    for arch in ARCHES:
+        digests[f"sha256sums_{arch}"] = hasher(tarball_url(repo, tag_name, arch))
+    updated, changed = update_pkgbuild_text(pkgbuild_text, version, digests)
     return updated, changed, version
 
 
 def run_selftest() -> None:
     sample = PKGBUILD_PATH.read_text(encoding="utf-8")
+    unit = "c" * 64
+    assert tarball_url("o/r", "v1.2.3", "aarch64").endswith("/v1.2.3/tessera-1.2.3-linux-aarch64.tar.gz")
 
     # 1. None / draft / prerelease must be a no-op
     for payload in [
@@ -112,32 +129,35 @@ def run_selftest() -> None:
         {"tag_name": "v0.1.0", "draft": True},
         {"tag_name": "v0.1.0-rc.1", "prerelease": True},
     ]:
-        text, changed, _ = resolve_release_pkgbuild(payload, sample)
+        text, changed, _ = resolve_release_pkgbuild(payload, sample, unit_sha256=unit)
         assert not changed
         assert text == sample
 
-    # 2. Initial SKIP replacement on v0.1.0
+    # 2. Initial SKIP replacement on v0.1.0: one digest per architecture and one for the unit
     d1 = "a" * 64
     rel_1 = {"tag_name": "v0.1.0", "draft": False, "prerelease": False}
-    u1, c1, v1 = resolve_release_pkgbuild(rel_1, sample, hash_url=lambda _: d1)
+    u1, c1, v1 = resolve_release_pkgbuild(rel_1, sample, hash_url=lambda _: d1, unit_sha256=unit)
     assert c1 and v1 == "0.1.0"
     assert "pkgver=0.1.0" in u1
-    assert f"sha256sums=('{d1}')" in u1
+    assert f"sha256sums=('{unit}')" in u1
+    assert f"sha256sums_x86_64=('{d1}')" in u1
+    assert f"sha256sums_aarch64=('{d1}')" in u1
+    assert "'SKIP'" not in u1
 
     # 3. Idempotent when pkgrel was bumped manually (e.g., pkgrel=2) for same version
     u1_rel2 = PKGREL_RE.sub("pkgrel=2", u1, count=1)
-    u_idem, c_idem, _ = resolve_release_pkgbuild(rel_1, u1_rel2, hash_url=lambda _: d1)
+    u_idem, c_idem, _ = resolve_release_pkgbuild(rel_1, u1_rel2, hash_url=lambda _: d1, unit_sha256=unit)
     assert not c_idem
     assert "pkgrel=2" in u_idem
 
     # 4. Version bump resets pkgrel=1
     d2 = "b" * 64
     rel_2 = {"tag_name": "v0.2.0", "draft": False, "prerelease": False}
-    u2, c2, v2 = resolve_release_pkgbuild(rel_2, u1_rel2, hash_url=lambda _: d2)
+    u2, c2, v2 = resolve_release_pkgbuild(rel_2, u1_rel2, hash_url=lambda _: d2, unit_sha256=unit)
     assert c2 and v2 == "0.2.0"
     assert "pkgver=0.2.0" in u2
     assert "pkgrel=1" in u2
-    assert f"sha256sums=('{d2}')" in u2
+    assert f"sha256sums_aarch64=('{d2}')" in u2
 
     print("sync-aur selftest: ok")
 

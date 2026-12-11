@@ -6,6 +6,7 @@ on:
     paths:
       - PKGBUILD
       - .SRCINFO
+      - tessera.service
   workflow_dispatch:
 
 permissions:
@@ -26,7 +27,7 @@ jobs:
 
       - name: Guard against template SKIP checksum
         run: |
-          if grep -q "sha256sums=('SKIP')" PKGBUILD; then
+          if grep -q "^sha256sums.*'SKIP'" PKGBUILD; then
             echo "::error::Refusing to publish PKGBUILD with SKIP checksum to AUR"
             exit 1
           fi
@@ -48,23 +49,23 @@ jobs:
           EOF
           chmod 600 ~/.ssh/config
 
-      - name: Push PKGBUILD and .SRCINFO to AUR master
+      - name: Push PKGBUILD, .SRCINFO and tessera.service to AUR master
         env:
           AUR_USERNAME: ${{ vars.AUR_USERNAME }}
           AUR_EMAIL: ${{ vars.AUR_EMAIL }}
         run: |
           TMP_AUR="$(mktemp -d)"
-          git clone ssh://aur@aur.archlinux.org/tessera-tiling.git "$TMP_AUR"
-          cp PKGBUILD .SRCINFO "$TMP_AUR/"
+          git clone ssh://aur@aur.archlinux.org/tessera-tiling-bin.git "$TMP_AUR"
+          cp PKGBUILD .SRCINFO tessera.service "$TMP_AUR/"
           cd "$TMP_AUR"
           git config user.name "${AUR_USERNAME:-tessera-tiling-bot}"
           git config user.email "${AUR_EMAIL:-bot@tesseratiling.app}"
-          if git diff --quiet -- PKGBUILD .SRCINFO && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+          if git diff --quiet -- PKGBUILD .SRCINFO tessera.service && [ -z "$(git ls-files --others --exclude-standard)" ]; then
             echo "AUR repository already up to date"
             exit 0
           fi
           VERSION="$(sed -nE 's/^pkgver=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
           PKGREL="$(sed -nE 's/^pkgrel=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
-          git add PKGBUILD .SRCINFO
-          git commit -m "Update tessera-tiling to ${VERSION}-${PKGREL}"
+          git add PKGBUILD .SRCINFO tessera.service
+          git commit -m "Update tessera-tiling-bin to ${VERSION}-${PKGREL}"
           git push origin HEAD:master
