@@ -11,7 +11,7 @@
 # shellcheck disable=SC2034,SC2128,SC2154
 pkgbase=tessera-tiling-bin
 pkgname=(tessera-tiling-bin tessera-tiling-ui-gtk-bin tessera-tiling-ui-qt-bin)
-pkgver=0.1.0
+pkgver=0.1.0_alpha.1
 pkgrel=1
 pkgdesc='Tiling application for Xfce on X11 (Xfwm4 stays the window manager), prebuilt binaries'
 arch=('x86_64' 'aarch64')
@@ -19,18 +19,21 @@ url='https://tesseratiling.app/'
 license=('custom:LicenseRef-Tessera-EULA')
 # The binaries are already stripped and carry no debug package.
 options=('!strip' '!debug')
-_release="https://github.com/tessera-tiling/tessera-tiling/releases/download/v$pkgver"
+# pkgver may not hold a hyphen, so a prerelease is `0.1.0_alpha.1` here while the release tag
+# and its assets carry the semver `0.1.0-alpha.1`.
+_version=${pkgver//_/-}
+_release="https://github.com/tessera-tiling/tessera-tiling/releases/download/$_version"
 # `tessera.service` is the unit of the release the tarball leaves out (its ExecStart names
 # /usr/bin/tessera, which no portable layout has); it sits next to this file in the AUR.
 source=('tessera.service')
-source_x86_64=("tessera-$pkgver-linux-x86_64.tar.gz::$_release/tessera-$pkgver-linux-x86_64.tar.gz")
-source_aarch64=("tessera-$pkgver-linux-aarch64.tar.gz::$_release/tessera-$pkgver-linux-aarch64.tar.gz")
+source_x86_64=("tessera-$_version-linux-x86_64.tar.gz::$_release/tessera-$_version-linux-x86_64.tar.gz")
+source_aarch64=("tessera-$_version-linux-aarch64.tar.gz::$_release/tessera-$_version-linux-aarch64.tar.gz")
 sha256sums=('SKIP') # template marker: the release workflow writes the real checksum
 sha256sums_x86_64=('SKIP') # template marker
 sha256sums_aarch64=('SKIP') # template marker
 
 _payload() {
-    cd "$srcdir/tessera-$pkgver-linux-$CARCH" || return
+    cd "$srcdir/tessera-$_version-linux-$CARCH" || return
 }
 
 _license() {
