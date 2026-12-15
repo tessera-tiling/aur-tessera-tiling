@@ -1,22 +1,19 @@
 name: Publish to AUR
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - PKGBUILD
-      - .SRCINFO
-      - tessera.service
-  workflow_dispatch:
+  # Single path: called by sync-aur.yml after it pushes the exact-tag recipe
+  # to main. No push/manual triggers, so deploying this file can never start
+  # a publication on its own; every publish runs inside the caller's
+  # sync-aur concurrency group and releases cannot overtake each other.
   workflow_call:
     inputs:
       tag:
-        description: "Exact release tag the caller just synced; empty skips the match guard"
-        required: false
+        description: "Exact release tag the caller just synced"
+        required: true
         type: string
       sha:
-        description: "Exact synced commit to publish; empty checks out the event default"
-        required: false
+        description: "Exact synced commit to publish"
+        required: true
         type: string
     secrets:
       AUR_SSH_PRIVATE_KEY:
@@ -32,7 +29,7 @@ concurrency:
 
 jobs:
   publish:
-    # Manual runs are only meaningful on main; the caller is main-gated too.
+    # Belt and braces: the caller is main-gated, so a non-main ref here is a bug.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
@@ -40,13 +37,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Caller-synced runs publish this exact commit, not the caller's
-          # event SHA (which predates the sync push) nor the branch tip
-          # (which a newer release may already have moved).
+          # Exact synced commit from the caller: never the caller event SHA
+          # (which predates the sync push) nor the branch tip (which a newer
+          # release may already have moved).
           ref: ${{ inputs.sha }}
 
-      - name: Guard tag match on caller-synced runs
-        if: inputs.tag != ''
+      - name: Guard tag match on published commit
         env:
           EXPECTED_TAG: ${{ inputs.tag }}
         run: |
