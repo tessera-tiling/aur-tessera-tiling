@@ -30,9 +30,9 @@ _release="https://github.com/tessera-tiling/tessera-tiling/releases/download/$_t
 source=('tessera.service')
 source_x86_64=("tessera-$_tag-linux-x86_64.tar.gz::$_release/tessera-$_tag-linux-x86_64.tar.gz")
 source_aarch64=("tessera-$_tag-linux-aarch64.tar.gz::$_release/tessera-$_tag-linux-aarch64.tar.gz")
-sha256sums=('SKIP') # template marker: the release workflow writes the real checksum
-sha256sums_x86_64=('SKIP') # template marker
-sha256sums_aarch64=('SKIP') # template marker
+sha256sums=('cc099d337e2fd2443547c07a77acfcff3f619172d38a9f9edafccc954d16c360') # template marker: the release workflow writes the real checksum
+sha256sums_x86_64=('9ece533a5753753ea24021be82587e01b62bc624c9ec8f680ca22af780694e35') # template marker
+sha256sums_aarch64=('8248adbd939b52e3bf7827bd344b9943c8163f3c797ef150dc576c63822198c6') # template marker
 
 _payload() {
     cd "$srcdir/tessera-$_tag-linux-$CARCH" || return

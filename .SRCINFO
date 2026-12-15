@@ -9,11 +9,11 @@ pkgbase = tessera-tiling-bin
 	options = !strip
 	options = !debug
 	source = tessera.service
-	sha256sums = SKIP
+	sha256sums = cc099d337e2fd2443547c07a77acfcff3f619172d38a9f9edafccc954d16c360
 	source_x86_64 = tessera-0.1.0-alpha.1-linux-x86_64.tar.gz::https://github.com/tessera-tiling/tessera-tiling/releases/download/0.1.0-alpha.1/tessera-0.1.0-alpha.1-linux-x86_64.tar.gz
-	sha256sums_x86_64 = SKIP
+	sha256sums_x86_64 = 9ece533a5753753ea24021be82587e01b62bc624c9ec8f680ca22af780694e35
 	source_aarch64 = tessera-0.1.0-alpha.1-linux-aarch64.tar.gz::https://github.com/tessera-tiling/tessera-tiling/releases/download/0.1.0-alpha.1/tessera-0.1.0-alpha.1-linux-aarch64.tar.gz
-	sha256sums_aarch64 = SKIP
+	sha256sums_aarch64 = 8248adbd939b52e3bf7827bd344b9943c8163f3c797ef150dc576c63822198c6
 
 pkgname = tessera-tiling-bin
 	depends = gcc-libs
