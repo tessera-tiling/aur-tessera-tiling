@@ -8,6 +8,20 @@ on:
       - .SRCINFO
       - tessera.service
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Exact release tag the caller just synced; empty skips the match guard"
+        required: false
+        type: string
+      sha:
+        description: "Exact synced commit to publish; empty checks out the event default"
+        required: false
+        type: string
+    secrets:
+      AUR_SSH_PRIVATE_KEY:
+        description: "SSH private key registered in the AUR account"
+        required: true
 
 permissions:
   contents: read
@@ -18,12 +32,29 @@ concurrency:
 
 jobs:
   publish:
+    # Manual runs are only meaningful on main; the caller is main-gated too.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out AUR mirror repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Caller-synced runs publish this exact commit, not the caller's
+          # event SHA (which predates the sync push) nor the branch tip
+          # (which a newer release may already have moved).
+          ref: ${{ inputs.sha }}
+
+      - name: Guard tag match on caller-synced runs
+        if: inputs.tag != ''
+        env:
+          EXPECTED_TAG: ${{ inputs.tag }}
+        run: |
+          FILE_TAG="$(sed -nE 's/^_tag=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
+          if [ "$FILE_TAG" != "$EXPECTED_TAG" ]; then
+            echo "::error::Checked-out recipe is not the synced tag; refusing to publish a stale checkout."
+            exit 1
+          fi
 
       - name: Guard against template SKIP checksum
         run: |

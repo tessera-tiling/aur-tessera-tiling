@@ -2,16 +2,16 @@
 # `tessera-bin` from another project). The payload is the portable Linux tarball of the
 # release, which the public releases repository serves for x86_64 and aarch64: nothing is
 # compiled here, because the source repository is private. The installed program is `tessera`.
-# The release workflow copies this file next to the release's `tessera.service`, replaces the
-# `SKIP` checksums with the real ones and generates `.SRCINFO` (`makepkg --printsrcinfo`);
-# publishing to the AUR is manual. PKGBUILD.worktree is the sibling that builds from a
-# working tree for CI.
+# The sync workflow (repository_dispatch `tessera-release` with the exact tag, or a
+# manual tag) writes `_tag`, the real checksums and `.SRCINFO` in place on main,
+# then calls the publisher; publishing to the AUR happens automatically.
+# PKGBUILD.worktree is the sibling that builds from a working tree for CI.
 # makepkg consumes metadata variables and supplies srcdir/pkgdir.
 # makepkg sets pkgname to the package being built inside each package function (SC2128).
 # shellcheck disable=SC2034,SC2128,SC2154
 pkgbase=tessera-tiling-bin
 pkgname=(tessera-tiling-bin tessera-tiling-ui-gtk-bin tessera-tiling-ui-qt-bin)
-pkgver=0.1.0_alpha.1
+pkgver=0.1.0alpha.1
 pkgrel=1
 pkgdesc='Tiling application for Xfce on X11 (Xfwm4 stays the window manager), prebuilt binaries'
 arch=('x86_64' 'aarch64')
@@ -19,21 +19,23 @@ url='https://tesseratiling.app/'
 license=('custom:LicenseRef-Tessera-EULA')
 # The binaries are already stripped and carry no debug package.
 options=('!strip' '!debug')
-# pkgver may not hold a hyphen, so a prerelease is `0.1.0_alpha.1` here while the release tag
-# and its assets carry the semver `0.1.0-alpha.1`.
-_version=${pkgver//_/-}
-_release="https://github.com/tessera-tiling/tessera-tiling/releases/download/$_version"
+# _tag is the exact GitHub release tag; pkgver drops its hyphen because pacman
+# forbids hyphens there. The hyphen is dropped (not underscored) on purpose:
+# vercmp orders 0.1.0alpha.1 < 0.1.0, so an alpha install upgrades to stable,
+# while 0.1.0_alpha.1 > 0.1.0 would block that upgrade.
+_tag=0.1.0-alpha.1
+_release="https://github.com/tessera-tiling/tessera-tiling/releases/download/$_tag"
 # `tessera.service` is the unit of the release the tarball leaves out (its ExecStart names
 # /usr/bin/tessera, which no portable layout has); it sits next to this file in the AUR.
 source=('tessera.service')
-source_x86_64=("tessera-$_version-linux-x86_64.tar.gz::$_release/tessera-$_version-linux-x86_64.tar.gz")
-source_aarch64=("tessera-$_version-linux-aarch64.tar.gz::$_release/tessera-$_version-linux-aarch64.tar.gz")
+source_x86_64=("tessera-$_tag-linux-x86_64.tar.gz::$_release/tessera-$_tag-linux-x86_64.tar.gz")
+source_aarch64=("tessera-$_tag-linux-aarch64.tar.gz::$_release/tessera-$_tag-linux-aarch64.tar.gz")
 sha256sums=('SKIP') # template marker: the release workflow writes the real checksum
 sha256sums_x86_64=('SKIP') # template marker
 sha256sums_aarch64=('SKIP') # template marker
 
 _payload() {
-    cd "$srcdir/tessera-$_version-linux-$CARCH" || return
+    cd "$srcdir/tessera-$_tag-linux-$CARCH" || return
 }
 
 _license() {

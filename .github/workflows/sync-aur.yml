@@ -4,10 +4,14 @@ on:
   repository_dispatch:
     types: [tessera-release]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Exact release tag to sync (e.g. 0.1.0-alpha.1); required, no latest fallback"
+        required: true
+        type: string
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: sync-aur
@@ -15,35 +19,38 @@ concurrency:
 
 jobs:
   sync:
+    # A queued event must rebuild its base from the branch tip, not the event
+    # SHA: another release may have pushed its mirror while this run waited.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.sync.outputs.tag }}
+      sha: ${{ steps.push.outputs.sha }}
     steps:
       - name: Check out AUR mirror repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
+          fetch-depth: 0
+          ref: refs/heads/main
 
-      - name: Sync PKGBUILD from latest release
+      - name: Sync PKGBUILD from exact release tag
+        id: sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/sync-aur.py
-
-      - name: Check for PKGBUILD changes
-        id: diff
+          RELEASE_TAG: ${{ github.event.client_payload.version || inputs.tag }}
         run: |
-          if git diff --quiet -- PKGBUILD tessera.service; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-            VERSION="$(sed -nE 's/^pkgver=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
-            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [ -z "${RELEASE_TAG:-}" ]; then
+            echo "::error::Missing release tag (client_payload.version or inputs.tag)."
+            exit 1
           fi
+          python3 scripts/sync-aur.py --tag "$RELEASE_TAG"
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
       - name: Validate PKGBUILD syntax
-        if: steps.diff.outputs.changed == 'true'
         run: bash -n PKGBUILD
 
       - name: Regenerate .SRCINFO in Arch Linux container
-        if: steps.diff.outputs.changed == 'true'
         run: |
           docker run --rm -v "$PWD:/pkg" archlinux:latest bash -c '
             set -euo pipefail
@@ -52,26 +59,52 @@ jobs:
             su - builder -c "cd /pkg && makepkg --printsrcinfo > .SRCINFO"
           '
 
-      - name: Create or update release PR
-        if: steps.diff.outputs.changed == 'true'
+      - name: Refuse SKIP checksums and tag drift
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.diff.outputs.version }}
+          RELEASE_TAG: ${{ github.event.client_payload.version || inputs.tag }}
         run: |
-          BRANCH="release/v${VERSION}"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BRANCH"
-          git add PKGBUILD .SRCINFO tessera.service
-          git commit -m "chore(aur): update tessera-tiling-bin to ${VERSION}"
-          git push --force-with-lease origin "$BRANCH"
-
-          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
-            echo "Open PR already exists for $BRANCH"
-          else
-            gh pr create \
-              --base main \
-              --head "$BRANCH" \
-              --title "chore(aur): update tessera-tiling-bin to ${VERSION}" \
-              --body "Automatically synced \`PKGBUILD\` (checksums of the x86_64 and aarch64 tarballs) and regenerated \`.SRCINFO\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
+          if grep -q "^sha256sums.*'SKIP'" PKGBUILD; then
+            echo "::error::Refusing to push PKGBUILD with SKIP checksum"
+            exit 1
           fi
+          FILE_TAG="$(sed -nE 's/^_tag=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
+          if [ "$FILE_TAG" != "$RELEASE_TAG" ]; then
+            echo "::error::PKGBUILD _tag does not match the release tag."
+            exit 1
+          fi
+          # printsrcinfo emits tab-indented, unquoted fields: match the full line.
+          PKGVER="$(sed -nE 's/^pkgver=([^[:space:]#]+).*/\1/p' PKGBUILD | head -n1)"
+          if ! grep -qxF "$(printf '\tpkgver = %s' "$PKGVER")" .SRCINFO; then
+            echo "::error::.SRCINFO pkgver does not match PKGBUILD."
+            exit 1
+          fi
+          if grep -q " = SKIP" .SRCINFO; then
+            echo "::error::Refusing to push .SRCINFO with SKIP checksum"
+            exit 1
+          fi
+
+      - name: Push recipe to main (fast-forward only)
+        id: push
+        env:
+          RELEASE_TAG: ${{ github.event.client_payload.version || inputs.tag }}
+        run: |
+          if ! git diff --quiet -- PKGBUILD .SRCINFO tessera.service; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add PKGBUILD .SRCINFO tessera.service
+            git commit -m "chore(aur): update tessera-tiling-bin to ${RELEASE_TAG}"
+            git push origin HEAD:main
+          else
+            echo "Recipe already matches the release tag; nothing to push."
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: sync
+    if: needs.sync.result == 'success'
+    uses: ./.github/workflows/publish-aur.yml
+    with:
+      tag: ${{ needs.sync.outputs.tag }}
+      sha: ${{ needs.sync.outputs.sha }}
+    secrets:
+      AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}

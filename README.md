@@ -16,8 +16,10 @@ makepkg -si
 
 ## Automatic sync & AUR publishing
 
-1. **[`.github/workflows/sync-aur.yml`](.github/workflows/sync-aur.yml)** is triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`. It runs `python3 scripts/sync-aur.py` (checksums of both tarballs from the release, of the unit from this repository), regenerates `.SRCINFO` inside an Arch Linux container, and opens a PR (`release/v<version>`).
-2. **[`.github/workflows/publish-aur.yml`](.github/workflows/publish-aur.yml)** publishes **only `PKGBUILD`, `.SRCINFO` and `tessera.service`** to `ssh://aur@aur.archlinux.org/tessera-tiling-bin.git` (`master`) when `PKGBUILD`, `.SRCINFO` or `tessera.service` lands on `main`. It refuses to push if a `'SKIP'` checksum is present.
+1. **[`.github/workflows/sync-aur.yml`](.github/workflows/sync-aur.yml)** is triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`, exact tag in `client_payload.version`) or manually via `workflow_dispatch` (exact `tag` input, no `latest` fallback). It runs `python3 scripts/sync-aur.py --tag` (checksums of both tarballs from that exact release, of the unit from this repository), always regenerates `.SRCINFO` inside an Arch Linux container, pushes the recipe straight to `main` (fast-forward only, no PR — including `.SRCINFO` drift fixes on no-change replays), and always invokes the publisher afterwards with the pushed commit SHA, so a mirror that advanced without publishing still gets published.
+2. **[`.github/workflows/publish-aur.yml`](.github/workflows/publish-aur.yml)** publishes **only `PKGBUILD`, `.SRCINFO` and `tessera.service`** to `ssh://aur@aur.archlinux.org/tessera-tiling-bin.git` (`master`). It is called by the sync workflow (`workflow_call` with the exact tag plus commit SHA it checks out — never the event SHA or branch tip — and only `AUR_SSH_PRIVATE_KEY` passed as a declared secret), and also still runs when `PKGBUILD`, `.SRCINFO` or `tessera.service` lands on `main`, or when invoked manually on `main`. It refuses to push if a `'SKIP'` checksum is present, and exits quietly when the AUR already matches.
+
+`_tag` in `PKGBUILD` is the exact GitHub release tag; `pkgver` is the same version with hyphens dropped (pacman forbids hyphens, and `0.1.0alpha.1 < 0.1.0` under `vercmp` so alpha installs upgrade to stable).
 
 ### Required settings for AUR publishing (organization or repository)
 
