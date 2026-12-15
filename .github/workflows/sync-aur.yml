@@ -52,12 +52,9 @@ jobs:
 
       - name: Regenerate .SRCINFO in Arch Linux container
         run: |
-          docker run --rm -v "$PWD:/pkg" archlinux:latest bash -c '
-            set -euo pipefail
-            useradd -m builder
-            chown -R builder:builder /pkg
-            su - builder -c "cd /pkg && makepkg --printsrcinfo > .SRCINFO"
-          '
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD/PKGBUILD:/tmp/PKGBUILD:ro" -w /tmp \
+            archlinux:latest makepkg --printsrcinfo > .SRCINFO
 
       - name: Refuse SKIP checksums and tag drift
         env:
