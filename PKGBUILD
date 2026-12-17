@@ -13,7 +13,7 @@ pkgbase=tessera-tiling-bin
 pkgname=(tessera-tiling-bin tessera-tiling-ui-gtk-bin tessera-tiling-ui-qt-bin)
 pkgver=0.1.0alpha.3
 pkgrel=1
-pkgdesc='Tiling application for Xfce on X11 (Xfwm4 stays the window manager), prebuilt binaries'
+pkgdesc='Tiling application for GNOME, KDE Plasma and Xfce, prebuilt binaries'
 arch=('x86_64' 'aarch64')
 url='https://tesseratiling.app/'
 license=('custom:LicenseRef-Tessera-EULA')
@@ -46,14 +46,14 @@ _license() {
 
 package_tessera-tiling-bin() {
     # No UI provider and no window manager is required: each provider is its own package
-    # the app finds at run time, and xfwm4 is the window manager of the Xfce/X11 profile
+    # the app finds at run time, and xfwm4 is the window manager of Xfce sessions
     # only, so a KDE or GNOME install does not pull it. pacman only lists them as optional.
     depends=('gcc-libs' 'glibc' 'libdbus')
     provides=("tessera-tiling=$pkgver")
     replaces=('tessera' 'tessera-tiling')
     conflicts=('tessera' 'tessera-tiling')
     optdepends=('systemd: optional user service (tessera.service)'
-                'xfwm4: window manager of the Xfce on X11 profile'
+                'xfwm4: window manager of Xfce sessions'
                 'tessera-tiling-ui-gtk-bin: GTK 4 UI provider'
                 'tessera-tiling-ui-qt-bin: Qt 6 / Kirigami UI provider')
     _payload
