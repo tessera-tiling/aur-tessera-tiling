@@ -13,7 +13,7 @@ pkgbase=tessera-tiling-bin
 pkgname=(tessera-tiling-bin tessera-tiling-ui-gtk-bin tessera-tiling-ui-qt-bin)
 pkgver=0.1.0alpha.3
 pkgrel=1
-pkgdesc='Tiling window manager companion (core daemon and CLI), prebuilt binaries'
+pkgdesc='Tiling application for Linux desktops, prebuilt binaries'
 arch=('x86_64' 'aarch64')
 url='https://tesseratiling.app/'
 license=('custom:LicenseRef-Tessera-EULA')
@@ -53,7 +53,7 @@ package_tessera-tiling-bin() {
     replaces=('tessera' 'tessera-tiling')
     conflicts=('tessera' 'tessera-tiling')
     optdepends=('systemd: optional user service (tessera.service)'
-                'xfwm4: window manager of Xfce sessions'
+                'xfwm4: window manager of the Xfce on X11 profile'
                 'tessera-tiling-ui-gtk-bin: GTK 4 UI provider'
                 'tessera-tiling-ui-qt-bin: Qt 6 / Kirigami UI provider')
     _payload

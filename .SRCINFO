@@ -1,5 +1,5 @@
 pkgbase = tessera-tiling-bin
-	pkgdesc = Tiling window manager companion (core daemon and CLI), prebuilt binaries
+	pkgdesc = Tiling application for Linux desktops, prebuilt binaries
 	pkgver = 0.1.0alpha.3
 	pkgrel = 1
 	url = https://tesseratiling.app/
@@ -20,7 +20,7 @@ pkgname = tessera-tiling-bin
 	depends = glibc
 	depends = libdbus
 	optdepends = systemd: optional user service (tessera.service)
-	optdepends = xfwm4: window manager of Xfce sessions
+	optdepends = xfwm4: window manager of the Xfce on X11 profile
 	optdepends = tessera-tiling-ui-gtk-bin: GTK 4 UI provider
 	optdepends = tessera-tiling-ui-qt-bin: Qt 6 / Kirigami UI provider
 	provides = tessera-tiling=0.1.0alpha.3
