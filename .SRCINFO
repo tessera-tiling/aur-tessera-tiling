@@ -1,5 +1,5 @@
 pkgbase = tessera-tiling-bin
-	pkgdesc = Tiling application for GNOME, KDE Plasma and Xfce, prebuilt binaries
+	pkgdesc = Tiling window manager companion (core daemon and CLI), prebuilt binaries
 	pkgver = 0.1.0alpha.3
 	pkgrel = 1
 	url = https://tesseratiling.app/
