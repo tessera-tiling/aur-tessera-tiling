@@ -1,6 +1,6 @@
 # Tessera AUR mirror (`tessera-tiling-bin`)
 
-> **Repositories.** Release assets are read from the public releases-only repository `tessera-tiling/tessera-tiling`. The source repository is private (`tessera-tiling-src`); nothing here needs access to it.
+> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the open-core source; the Pro source is private (`tessera-tiling-pro`), and nothing here needs access to it.
 
 GitHub mirror and automation repository for the Arch User Repository (AUR) package [`tessera-tiling-bin`](https://aur.archlinux.org/packages/tessera-tiling-bin) (split packages: `tessera-tiling-bin`, `tessera-tiling-ui-gtk-bin`, `tessera-tiling-ui-qt-bin`). The source is private, so the package installs the released portable tarballs (x86_64 and aarch64) and compiles nothing; `tessera.service` is kept here because the tarball does not carry the systemd unit.
 
