@@ -196,7 +196,10 @@ def resolve_release_pkgbuild(
 
 
 def run_selftest() -> None:
-    sample = PKGBUILD_PATH.read_text(encoding="utf-8")
+    # Pin the fixture below every fixture release: the live PKGBUILD moves with each sync,
+    # and the downgrade guard would refuse the fixture tags.
+    sample = PTAG_RE.sub("_tag=0.0.1", PKGVER_RE.sub("pkgver=0.0.1", PKGBUILD_PATH.read_text(encoding="utf-8"), count=1), count=1)
+    assert current_tag(sample) == "0.0.1"
     unit = "c" * 64
     assert tarball_url("o/r", "v1.2.3", "aarch64").endswith("/v1.2.3/tessera-1.2.3-linux-aarch64.tar.gz")
     assert tarball_url("o/r", "0.1.0-alpha.1", "x86_64").endswith(
