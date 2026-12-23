@@ -39,9 +39,9 @@ _payload() {
 }
 
 _license() {
-    install -Dm644 usr/share/licenses/tessera/LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
-    install -Dm644 usr/share/licenses/tessera/THIRD_PARTY_LICENSES.txt \
-        "$pkgdir/usr/share/licenses/$pkgname/THIRD_PARTY_LICENSES.txt"
+    # The portable payload already contains the complete set for this edition.
+    mkdir -p "$pkgdir/usr/share/licenses/$pkgname" || return
+    cp usr/share/licenses/tessera/* "$pkgdir/usr/share/licenses/$pkgname/"
 }
 
 package_tessera-tiling-bin() {
