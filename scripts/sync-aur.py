@@ -15,6 +15,8 @@ import json
 import os
 import re
 import sys
+import tarfile
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -80,7 +82,7 @@ def check_no_downgrade(target: str, current: str | None) -> None:
 
 
 def tarball_url(repo: str, tag_name: str, arch: str) -> str:
-    # The source repository is private: the package installs the released portable tarballs.
+    # The package installs the released portable tarballs.
     stem = tag_name[1:] if tag_name.startswith("v") else tag_name
     return f"https://github.com/{repo}/releases/download/{tag_name}/tessera-{stem}-linux-{arch}.tar.gz"
 
@@ -103,15 +105,35 @@ def request_json(url: str) -> dict | None:
         raise
 
 
-def sha256_of_url(url: str) -> str:
+def verify_license(archive, stem: str, recipe: str) -> None:
+    declared = re.findall(r"^license=\('([^']+)'\)$", recipe, re.MULTILINE)
+    if declared != ["LicenseRef-Tessera-EULA"]:
+        raise ValueError("Unexpected PKGBUILD license")
+    member = f"{stem}/usr/share/licenses/tessera/LICENSE"
+    with tarfile.open(fileobj=archive, mode="r:gz") as package:
+        try:
+            entry = package.getmember(member)
+        except KeyError as exc:
+            raise ValueError(f"Missing {member}") from exc
+        if not entry.isfile():
+            raise ValueError(f"Invalid {member}")
+        with package.extractfile(entry) as license_file:
+            if license_file.readline(256).rstrip(b"\r\n") != b"TESSERA END USER LICENSE AGREEMENT (LicenseRef-Tessera-EULA)":
+                raise ValueError(f"{member} disagrees with PKGBUILD")
+
+
+def sha256_of_url(url: str, recipe: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "tessera-aur-sync"})
     digest = hashlib.sha256()
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with tempfile.TemporaryFile() as archive, urllib.request.urlopen(req, timeout=120) as resp:
         while True:
             chunk = resp.read(1024 * 1024)
             if not chunk:
                 break
             digest.update(chunk)
+            archive.write(chunk)
+        archive.seek(0)
+        verify_license(archive, url.rsplit("/", 1)[1].removesuffix(".tar.gz"), recipe)
     return digest.hexdigest()
 
 
@@ -187,7 +209,7 @@ def resolve_release_pkgbuild(
     check_no_downgrade(tag_name, current_tag(pkgbuild_text))
     pkgver = pacman_pkgver(tag_name)  # also rejects shell-unsafe tags
 
-    hasher = hash_url or sha256_of_url
+    hasher = hash_url or (lambda url: sha256_of_url(url, pkgbuild_text))
     digests = {"sha256sums": unit_sha256 or sha256_of_file(UNIT_PATH)}
     for arch in ARCHES:
         digests[f"sha256sums_{arch}"] = hasher(tarball_url(repo, tag_name, arch))

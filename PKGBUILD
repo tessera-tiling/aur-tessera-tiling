@@ -16,7 +16,7 @@ pkgrel=1
 pkgdesc='Tiling application for Linux desktops, prebuilt binaries'
 arch=('x86_64' 'aarch64')
 url='https://tesseratiling.app/'
-license=('GPL-3.0-or-later')
+license=('LicenseRef-Tessera-EULA')
 # The binaries are already stripped and carry no debug package.
 options=('!strip' '!debug')
 # _tag is the exact GitHub release tag; pkgver drops its hyphen because pacman
