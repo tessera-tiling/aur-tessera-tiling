@@ -1,10 +1,16 @@
 # Tessera AUR mirror (`tessera-tiling-bin`)
 
-> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the open-core source; the Pro source is private (`tessera-tiling-pro`), and nothing here needs access to it.
+> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the source: the core, and Tessera Pro in `crates/tessera-pro/`. Nothing here needs access to another repository.
 
-GitHub mirror and automation repository for the Arch User Repository (AUR) package [`tessera-tiling-bin`](https://aur.archlinux.org/packages/tessera-tiling-bin) (split packages: `tessera-tiling-bin`, `tessera-tiling-ui-gtk-bin`, `tessera-tiling-ui-qt-bin`). The source is private, so the package installs the released portable tarballs (x86_64 and aarch64) and compiles nothing; `tessera.service` is kept here because the tarball does not carry the systemd unit.
+GitHub mirror and automation repository for the Arch User Repository (AUR) package [`tessera-tiling-bin`](https://aur.archlinux.org/packages/tessera-tiling-bin) (split packages: `tessera-tiling-bin`, `tessera-tiling-ui-gtk-bin`, `tessera-tiling-ui-qt-bin`). The package installs the released portable tarballs of the official build (x86_64 and aarch64) and compiles nothing; `tessera.service` is kept here because the tarball does not carry the systemd unit.
 
 > **Note:** `PKGBUILD` and `.SRCINFO` currently use `'SKIP'` checksums until the first public release tag of `tessera-tiling/tessera-tiling` is published.
+
+## License
+
+The package installs the official build of Tessera. It is under the [Tessera End User License Agreement](https://tesseratiling.app/license/) (`LicenseRef-Tessera-EULA`), because it also holds Tessera Pro. The core of Tessera is free software under `GPL-3.0-or-later`; its source is at [`tessera-tiling/tessera-tiling`](https://github.com/tessera-tiling/tessera-tiling).
+
+The [`LICENSE`](LICENSE) file of this repository is the GPL. It covers the recipe and the scripts, not the installed program.
 
 ## Manual build
 
